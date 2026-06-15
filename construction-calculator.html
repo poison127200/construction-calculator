@@ -1,0 +1,1482 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>建案工期計算機</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&family=Bebas+Neue&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1e2530;
+    --border: #30363d;
+    --accent: #f0a500;
+    --accent2: #e05c00;
+    --text: #e6edf3;
+    --text-muted: #7d8590;
+    --green: #3fb950;
+    --blue: #58a6ff;
+    --red: #f85149;
+    --purple: #bc8cff;
+    --teal: #39d353;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans TC', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(240,165,0,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(240,165,0,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 24px 80px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  header {
+    padding: 40px 0 32px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 40px;
+    display: flex;
+    align-items: flex-end;
+    gap: 20px;
+  }
+
+  .header-icon {
+    font-size: 48px;
+    line-height: 1;
+    filter: drop-shadow(0 0 20px rgba(240,165,0,0.4));
+  }
+
+  .header-text h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 52px;
+    letter-spacing: 4px;
+    color: var(--accent);
+    line-height: 1;
+    text-shadow: 0 0 40px rgba(240,165,0,0.3);
+  }
+
+  .header-text p {
+    color: var(--text-muted);
+    font-size: 13px;
+    letter-spacing: 2px;
+    margin-top: 6px;
+    font-weight: 300;
+  }
+
+  /* Two-column layout */
+  .main-layout {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 28px;
+    align-items: start;
+  }
+
+  /* Input Panel */
+  .input-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    position: sticky;
+    top: 24px;
+  }
+
+  .panel-header {
+    padding: 16px 20px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+
+  .panel-header::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+    box-shadow: 0 0 8px var(--accent);
+  }
+
+  .input-body {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .input-section {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .input-section-title {
+    padding: 10px 14px;
+    background: rgba(240,165,0,0.06);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    color: var(--accent);
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .input-fields {
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .field label {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 500;
+    letter-spacing: 0.5px;
+  }
+
+  .field-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  input[type="number"], input[type="date"] {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 9px 12px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    font-weight: 700;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+  }
+
+  input[type="number"]:focus, input[type="date"]:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(240,165,0,0.12);
+  }
+
+  input[type="number"]::-webkit-inner-spin-button { opacity: 0.5; }
+
+  /* Checkbox toggles */
+  .toggle-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+  }
+
+  .toggle-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .toggle-item input[type="checkbox"] { display: none; }
+
+  .toggle-box {
+    width: 36px;
+    height: 20px;
+    background: var(--border);
+    border-radius: 10px;
+    position: relative;
+    transition: background 0.2s;
+    flex-shrink: 0;
+  }
+
+  .toggle-box::after {
+    content: '';
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    background: white;
+    border-radius: 50%;
+    top: 3px;
+    left: 3px;
+    transition: left 0.2s;
+  }
+
+  .toggle-item input:checked ~ .toggle-box {
+    background: var(--accent);
+  }
+
+  .toggle-item input:checked ~ .toggle-box::after {
+    left: 19px;
+  }
+
+  .toggle-label {
+    font-size: 13px;
+    color: var(--text);
+  }
+
+  /* Calculate button */
+  .calc-btn {
+    margin: 0 20px 20px;
+    width: calc(100% - 40px);
+    padding: 14px;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 8px;
+    font-family: 'Noto Sans TC', sans-serif;
+    font-size: 15px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+
+  .calc-btn:hover {
+    background: #ffc233;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 20px rgba(240,165,0,0.4);
+  }
+
+  .calc-btn:active { transform: translateY(0); }
+
+  /* Results Panel */
+  .results-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  /* Summary cards */
+  .summary-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+
+  .summary-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .summary-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+  }
+
+  .summary-card.total::before { background: var(--accent); }
+  .summary-card.start::before { background: var(--blue); }
+  .summary-card.end::before { background: var(--green); }
+
+  .summary-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 1.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .summary-value {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 42px;
+    line-height: 1;
+    letter-spacing: 2px;
+  }
+
+  .summary-card.total .summary-value { color: var(--accent); }
+  .summary-card.start .summary-value { color: var(--blue); font-size: 28px; }
+  .summary-card.end .summary-value { color: var(--green); font-size: 28px; }
+
+  .summary-unit {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  /* Phase table */
+  .phases-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .phases-header {
+    padding: 16px 20px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  thead th {
+    padding: 10px 16px;
+    text-align: left;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,0.02);
+  }
+
+  thead th:last-child, thead th:nth-child(3) { text-align: right; }
+
+  tbody tr {
+    border-bottom: 1px solid rgba(48,54,61,0.5);
+    transition: background 0.15s;
+  }
+
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: rgba(240,165,0,0.04); }
+
+  td {
+    padding: 12px 16px;
+    vertical-align: middle;
+  }
+
+  .phase-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: 700;
+  }
+
+  .phase-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .phase-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 2px;
+    font-weight: 300;
+  }
+
+  .phase-dates {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    text-align: right;
+  }
+
+  .phase-days {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 16px;
+    font-weight: 700;
+    text-align: right;
+    color: var(--accent);
+  }
+
+  /* Gantt */
+  .gantt-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .gantt-body {
+    padding: 20px;
+    overflow-x: auto;
+  }
+
+  .gantt-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+
+  .gantt-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    width: 180px;
+    flex-shrink: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: 500;
+  }
+
+  .gantt-track {
+    flex: 1;
+    height: 24px;
+    background: rgba(255,255,255,0.04);
+    border-radius: 4px;
+    position: relative;
+    min-width: 400px;
+  }
+
+  .gantt-bar {
+    position: absolute;
+    height: 100%;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    padding: 0 8px;
+    font-size: 10px;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    color: #000;
+    white-space: nowrap;
+    overflow: hidden;
+    transition: filter 0.2s;
+  }
+
+  .gantt-bar:hover { filter: brightness(1.2); }
+
+  .placeholder-msg {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-muted);
+  }
+
+  .placeholder-msg .big-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+    opacity: 0.4;
+  }
+
+  .placeholder-msg p {
+    font-size: 14px;
+    letter-spacing: 1px;
+  }
+
+  /* Phase color dots */
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 6px;
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 900px) {
+    .main-layout { grid-template-columns: 1fr; }
+    .input-panel { position: static; }
+    .summary-row { grid-template-columns: 1fr; }
+    header { flex-direction: column; align-items: flex-start; gap: 8px; }
+    .header-text h1 { font-size: 36px; }
+  }
+
+  /* Footer */
+  footer {
+    position: relative;
+    z-index: 1;
+    border-top: 1px solid var(--border);
+    margin-top: 60px;
+    padding: 40px 24px 32px;
+    max-width: 1100px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .footer-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+    margin-bottom: 36px;
+  }
+
+  .footer-col-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  .footer-links {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .footer-link {
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 400;
+    transition: color 0.2s;
+    cursor: pointer;
+    width: fit-content;
+  }
+
+  .footer-link:hover { color: var(--text); }
+
+  .footer-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .footer-copy {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 300;
+  }
+
+  .footer-social {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .social-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: all 0.2s;
+    font-size: 18px;
+  }
+
+  .social-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    box-shadow: 0 0 12px rgba(240,165,0,0.2);
+    transform: translateY(-2px);
+  }
+
+  /* Modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(4px);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal-overlay.active { display: flex; }
+
+  .modal-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 32px;
+    max-width: 520px;
+    width: calc(100% - 48px);
+    position: relative;
+  }
+
+  .modal-box h3 {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 1px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .modal-box p {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.8;
+    margin-bottom: 12px;
+  }
+
+  .modal-close {
+    position: absolute;
+    top: 16px; right: 16px;
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-muted);
+    font-size: 16px;
+    cursor: pointer;
+    padding: 4px 10px;
+    transition: all 0.2s;
+  }
+
+  .modal-close:hover { border-color: var(--accent); color: var(--accent); }
+
+  @media (max-width: 600px) {
+    .footer-grid { grid-template-columns: 1fr; gap: 24px; }
+    .footer-bottom { flex-direction: column; align-items: flex-start; }
+  }
+
+  /* Footer */
+  footer {
+    margin-top: 80px;
+    border-top: 1px solid var(--border);
+    position: relative;
+    z-index: 1;
+  }
+
+  .footer-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 48px 24px 40px;
+  }
+
+  .footer-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px 40px;
+    margin-bottom: 40px;
+  }
+
+  .footer-section-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .footer-links {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 32px;
+  }
+
+  .footer-links a {
+    color: var(--text);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 400;
+    transition: color 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .footer-links a:hover { color: var(--accent); }
+
+  .footer-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 32px 0;
+  }
+
+  .footer-bottom {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .footer-social {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+  }
+
+  .social-link {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    font-size: 20px;
+    transition: all 0.2s;
+    background: var(--surface);
+  }
+
+  .social-link:hover {
+    border-color: var(--accent);
+    background: rgba(240,165,0,0.08);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 16px rgba(240,165,0,0.2);
+  }
+
+  .footer-brand {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 3px;
+    color: var(--accent);
+  }
+
+  .footer-copy {
+    font-size: 12px;
+    color: var(--text-muted);
+    letter-spacing: 1px;
+  }
+
+  /* Legal modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .modal-overlay.active { display: flex; }
+
+  .modal-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    max-width: 560px;
+    width: 100%;
+    max-height: 80vh;
+    overflow-y: auto;
+  }
+
+  .modal-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    background: var(--surface);
+  }
+
+  .modal-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 1px;
+  }
+
+  .modal-close {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 20px;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: all 0.2s;
+  }
+
+  .modal-close:hover { background: var(--surface2); color: var(--text); }
+
+  .modal-body {
+    padding: 24px;
+    font-size: 13px;
+    line-height: 1.9;
+    color: var(--text-muted);
+  }
+
+  .modal-body h3 {
+    color: var(--text);
+    font-size: 14px;
+    margin: 20px 0 8px;
+    font-weight: 700;
+  }
+
+  .modal-body h3:first-child { margin-top: 0; }
+
+  @media (max-width: 600px) {
+    .footer-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="header-icon">🏗️</div>
+    <div class="header-text">
+      <h1>建案工期計算機</h1>
+      <p>CONSTRUCTION SCHEDULE CALCULATOR — 從開工到完工全工項自動估算</p>
+    </div>
+  </header>
+
+  <div class="main-layout">
+    <!-- Input Panel -->
+    <div class="input-panel">
+      <div class="panel-header">輸入參數</div>
+      <div class="input-body">
+
+        <div class="input-section">
+          <div class="input-section-title">📅 基本資訊</div>
+          <div class="input-fields">
+            <div class="field">
+              <label>預計開工日期</label>
+              <input type="date" id="startDate">
+            </div>
+          </div>
+        </div>
+
+        <div class="input-section">
+          <div class="input-section-title">🏢 建物規模</div>
+          <div class="input-fields">
+            <div class="field-row">
+              <div class="field">
+                <label>地上層數</label>
+                <input type="number" id="floorsAbove" min="1" max="80" placeholder="層" value="12">
+              </div>
+              <div class="field">
+                <label>地下層數</label>
+                <input type="number" id="floorsBelow" min="0" max="10" placeholder="層" value="3">
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label>基地面積 (㎡)</label>
+                <input type="number" id="siteArea" min="0" placeholder="㎡" value="2000">
+              </div>
+              <div class="field">
+                <label>總樓地板面積 (㎡)</label>
+                <input type="number" id="totalFloorArea" min="0" placeholder="㎡" value="24000">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="input-section">
+          <div class="input-section-title">⛏️ 地下工程</div>
+          <div class="input-fields">
+            <div class="field-row">
+              <div class="field">
+                <label>連續壁單元數</label>
+                <input type="number" id="cwUnits" min="0" placeholder="單元" value="60">
+              </div>
+              <div class="field">
+                <label>土方開挖量 (m³)</label>
+                <input type="number" id="excavation" min="0" placeholder="m³" value="15000">
+              </div>
+            </div>
+            <div class="field">
+              <label>開挖支撐層數（地下層數）</label>
+              <input type="number" id="bracingLayers" min="1" max="10" placeholder="層" value="3">
+            </div>
+          </div>
+        </div>
+
+        <div class="input-section">
+          <div class="input-section-title">⚙️ 特殊條件</div>
+          <div class="toggle-group">
+            <label class="toggle-item">
+              <input type="checkbox" id="hasGeoImprovement">
+              <div class="toggle-box"></div>
+              <span class="toggle-label">有地質改良工程</span>
+            </label>
+            <label class="toggle-item">
+              <input type="checkbox" id="hasHighCeiling">
+              <div class="toggle-box"></div>
+              <span class="toggle-label">一樓挑高設計</span>
+            </label>
+          </div>
+        </div>
+
+      </div>
+      <button class="calc-btn" onclick="calculate()">▶ 計算工期</button>
+    </div>
+
+    <!-- Results -->
+    <div class="results-panel" id="resultsPanel">
+      <div class="placeholder-msg">
+        <div class="big-icon">📐</div>
+        <p>請輸入左方參數後點擊「計算工期」</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const PHASE_COLORS = [
+  '#f0a500','#e05c00','#58a6ff','#3fb950',
+  '#bc8cff','#ff7b72','#39d353','#ffa657','#a5d6ff','#d2a8ff'
+];
+
+function addDays(date, days) {
+  const d = new Date(date);
+  d.setDate(d.getDate() + days);
+  return d;
+}
+
+function formatDate(date) {
+  return date.toLocaleDateString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit' });
+}
+
+function calculate() {
+  const startDateVal = document.getElementById('startDate').value;
+  const floorsAbove = parseInt(document.getElementById('floorsAbove').value) || 10;
+  const floorsBelow = parseInt(document.getElementById('floorsBelow').value) || 2;
+  const cwUnits = parseInt(document.getElementById('cwUnits').value) || 0;
+  const bracingLayers = parseInt(document.getElementById('bracingLayers').value) || floorsBelow;
+  const hasGeoImprovement = document.getElementById('hasGeoImprovement').checked;
+  const hasHighCeiling = document.getElementById('hasHighCeiling').checked;
+
+  let startDate = startDateVal ? new Date(startDateVal) : new Date();
+
+  const phases = [];
+  let cursor = new Date(startDate);
+
+  // 1. 開工/放樣/管線/臨時水電
+  const p1Days = 90;
+  phases.push({
+    name: '開工 / 放樣勘驗 / 五大管線設計 / 臨時水電',
+    sub: '基本設置階段',
+    days: p1Days,
+    start: new Date(cursor),
+    end: addDays(cursor, p1Days - 1)
+  });
+  cursor = addDays(cursor, p1Days);
+
+  // 2. 連續壁
+  let p2Days = cwUnits * 2 + 20; // 每單元2天 + 臨時鋪面導溝20天
+  if (hasGeoImprovement) p2Days += 10;
+  phases.push({
+    name: '連續壁工程',
+    sub: `${cwUnits} 單元 × 2天 + 導溝鋪面 20天${hasGeoImprovement ? ' + 地質改良 10天' : ''}`,
+    days: p2Days,
+    start: new Date(cursor),
+    end: addDays(cursor, p2Days - 1)
+  });
+  cursor = addDays(cursor, p2Days);
+
+  // 3. 開挖支撐 (每層支撐+開挖35天) + 最終開挖面PC 35天
+  const p3Days = bracingLayers * 35 + 35;
+  phases.push({
+    name: '開挖支撐工程',
+    sub: `${bracingLayers} 層支撐×35天 + 最終開挖面PC 35天`,
+    days: p3Days,
+    start: new Date(cursor),
+    end: addDays(cursor, p3Days - 1)
+  });
+  cursor = addDays(cursor, p3Days);
+
+  // 4. 地下層結構
+  // 筏基40天 + 地下各層 (B2以下每層35天，B1=45天)
+  let p4Days = 40; // 筏基
+  let p4Sub = '筏基層 40天';
+  if (floorsBelow >= 1) {
+    // B1層是最後一層地下，45天
+    if (floorsBelow === 1) {
+      p4Days += 45;
+      p4Sub += '，B1F 45天';
+    } else {
+      const deeperLayers = floorsBelow - 1; // B2~Bn層
+      p4Days += deeperLayers * 35;
+      p4Days += 45; // B1
+      p4Sub += `，B${floorsBelow}F~B2F ${deeperLayers}層×35天，B1F 45天`;
+    }
+  }
+  phases.push({
+    name: '地下層結構體',
+    sub: p4Sub,
+    days: p4Days,
+    start: new Date(cursor),
+    end: addDays(cursor, p4Days - 1)
+  });
+  cursor = addDays(cursor, p4Days);
+
+  // 5. 地上層結構
+  // 1F: 30天(一般) or 60天(挑高), 2F~頂層: 每層20天, 屋突層: +20天
+  let p5Days = 0;
+  let p5Sub = '';
+  // 1F
+  const f1Days = hasHighCeiling ? 60 : 30;
+  p5Days += f1Days;
+  p5Sub += `1F ${f1Days}天（${hasHighCeiling ? '挑高' : '一般'}）`;
+  // 2F以上
+  const upperFloors = floorsAbove - 1;
+  if (upperFloors > 0) {
+    p5Days += upperFloors * 20;
+    p5Sub += `，2F~${floorsAbove}F ${upperFloors}層×20天`;
+  }
+  // 屋突
+  p5Days += 20;
+  p5Sub += `，屋突層 20天`;
+  phases.push({
+    name: '地上層結構體',
+    sub: p5Sub,
+    days: p5Days,
+    start: new Date(cursor),
+    end: addDays(cursor, p5Days - 1)
+  });
+  cursor = addDays(cursor, p5Days);
+
+  // 6. 外牆裝修/拆架 (每層20天)
+  const p6Days = floorsAbove * 20;
+  phases.push({
+    name: '外牆裝修 / 拆架完成',
+    sub: `${floorsAbove} 層 × 20天`,
+    days: p6Days,
+    start: new Date(cursor),
+    end: addDays(cursor, p6Days - 1)
+  });
+  cursor = addDays(cursor, p6Days);
+
+  // 7. 景觀工程 (parallel with phase 6 or after)
+  const p7Days = 90;
+  phases.push({
+    name: '景觀工程',
+    sub: '基地周邊景觀施作',
+    days: p7Days,
+    start: new Date(cursor),
+    end: addDays(cursor, p7Days - 1)
+  });
+  cursor = addDays(cursor, p7Days);
+
+  // 8. 使用執照
+  const p8Days = 90;
+  phases.push({
+    name: '使用執照申請及取得',
+    sub: '文件準備、送審、核准',
+    days: p8Days,
+    start: new Date(cursor),
+    end: addDays(cursor, p8Days - 1)
+  });
+  cursor = addDays(cursor, p8Days);
+
+  // 9. 正式送水送電
+  const p9Days = 90;
+  phases.push({
+    name: '正式送水送電',
+    sub: '水電公司申請、管線接通、驗收',
+    days: p9Days,
+    start: new Date(cursor),
+    end: addDays(cursor, p9Days - 1)
+  });
+  cursor = addDays(cursor, p9Days);
+
+  const totalDays = phases.reduce((s, p) => s + p.days, 0);
+  const endDate = phases[phases.length - 1].end;
+
+  renderResults(phases, totalDays, startDate, endDate);
+}
+
+function renderResults(phases, totalDays, startDate, endDate) {
+  const panel = document.getElementById('resultsPanel');
+
+  // Total days calc
+  const totalStartMs = startDate.getTime();
+  const totalSpanMs = endDate.getTime() - totalStartMs + 86400000;
+
+  const summaryHTML = `
+    <div class="summary-row">
+      <div class="summary-card total">
+        <div class="summary-label">⏱ 總工期</div>
+        <div class="summary-value">${totalDays}</div>
+        <div class="summary-unit">天（約 ${Math.round(totalDays / 30)} 個月）</div>
+      </div>
+      <div class="summary-card start">
+        <div class="summary-label">🟢 預計開工</div>
+        <div class="summary-value">${formatDate(startDate)}</div>
+        <div class="summary-unit">開工日</div>
+      </div>
+      <div class="summary-card end">
+        <div class="summary-label">🏁 預計完工</div>
+        <div class="summary-value">${formatDate(endDate)}</div>
+        <div class="summary-unit">完工日</div>
+      </div>
+    </div>`;
+
+  // Phases table
+  const rowsHTML = phases.map((p, i) => `
+    <tr>
+      <td class="phase-num">${String(i + 1).padStart(2, '0')}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:0">
+          <span class="dot" style="background:${PHASE_COLORS[i % PHASE_COLORS.length]};box-shadow:0 0 6px ${PHASE_COLORS[i % PHASE_COLORS.length]}55"></span>
+          <div>
+            <div class="phase-name">${p.name}</div>
+            <div class="phase-sub">${p.sub}</div>
+          </div>
+        </div>
+      </td>
+      <td class="phase-dates">${formatDate(p.start)}<br>${formatDate(p.end)}</td>
+      <td class="phase-days">${p.days}<span style="font-size:11px;color:var(--text-muted);font-weight:400"> 天</span></td>
+    </tr>
+  `).join('');
+
+  const tableHTML = `
+    <div class="phases-card">
+      <div class="phases-header">📋 工項明細</div>
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>工項</th>
+            <th>開始 / 結束</th>
+            <th>天數</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHTML}</tbody>
+      </table>
+    </div>`;
+
+  // Gantt chart
+  const ganttRowsHTML = phases.map((p, i) => {
+    const offsetPct = ((p.start.getTime() - totalStartMs) / totalSpanMs) * 100;
+    const widthPct = Math.max((p.days / (totalSpanMs / 86400000)) * 100, 0.5);
+    const color = PHASE_COLORS[i % PHASE_COLORS.length];
+    const label = p.days >= 30 ? `${p.days}天` : '';
+    return `
+      <div class="gantt-row">
+        <div class="gantt-label" title="${p.name}">${p.name}</div>
+        <div class="gantt-track">
+          <div class="gantt-bar" style="left:${offsetPct.toFixed(2)}%;width:${widthPct.toFixed(2)}%;background:${color};" title="${p.name}: ${p.days}天">
+            ${label}
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+
+  const ganttHTML = `
+    <div class="gantt-card">
+      <div class="phases-header">📊 甘特圖（工期概覽）</div>
+      <div class="gantt-body">
+        ${ganttRowsHTML}
+        <div style="display:flex;gap:12px;align-items:center;margin-top:16px;padding-top:16px;border-top:1px solid var(--border)">
+          <div style="font-size:11px;color:var(--text-muted)">▸ 開工 ${formatDate(startDate)}</div>
+          <div style="flex:1;height:1px;background:var(--border)"></div>
+          <div style="font-size:11px;color:var(--text-muted)">完工 ${formatDate(endDate)} ◂</div>
+        </div>
+      </div>
+    </div>`;
+
+  panel.innerHTML = summaryHTML + tableHTML + ganttHTML;
+}
+
+// Set today as default date
+document.getElementById('startDate').value = new Date().toISOString().split('T')[0];
+
+// Auto-calculate on load with defaults
+calculate();
+</script>
+
+<!-- Footer -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-grid">
+      <div>
+        <div class="footer-section-title">工具資訊</div>
+        <div class="footer-links">
+          <a href="#" onclick="openModal('about'); return false;">🏗️ 關於本計算機</a>
+          <a href="#" onclick="openModal('method'); return false;">📐 工期估算方法說明</a>
+        </div>
+      </div>
+      <div>
+        <div class="footer-section-title">法律資訊</div>
+        <div class="footer-links">
+          <a href="#" onclick="openModal('disclaimer'); return false;">⚠️ 免責聲明</a>
+          <a href="#" onclick="openModal('privacy'); return false;">🔒 隱私權政策</a>
+          <a href="#" onclick="openModal('terms'); return false;">📄 服務條款</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-divider"></div>
+
+    <div class="footer-bottom">
+      <div class="footer-social">
+        <a class="social-link" href="https://www.instagram.com/yen_hulan2?igsh=MW1rMmtvYzAyNDZq" target="_blank" rel="noopener" title="Instagram">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="2" y="2" width="20" height="20" rx="5" stroke="#e6edf3" stroke-width="2"/>
+            <circle cx="12" cy="12" r="4.5" stroke="#e6edf3" stroke-width="2"/>
+            <circle cx="17.5" cy="6.5" r="1" fill="#e6edf3"/>
+          </svg>
+        </a>
+      </div>
+      <div class="footer-brand">建案工期計算機</div>
+      <div class="footer-copy">© 2026 版權所有．本工具僅供參考，不構成專業工程建議。</div>
+    </div>
+  </div>
+</footer>
+
+<!-- Modals -->
+<div class="modal-overlay" id="modal-about">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">🏗️ 關於本計算機</div>
+      <button class="modal-close" onclick="closeModal('about')">✕</button>
+    </div>
+    <div class="modal-body">
+      <h3>工具簡介</h3>
+      本工具專為營建業工地主任、專案經理及建設公司設計，提供從開工到完工各工項所需天數的自動化估算。
+      <h3>適用對象</h3>
+      適用於一般鋼筋混凝土（RC）結構之住宅或商業建案，包含連續壁地下工程、地上結構、外牆裝修及行政申請等全流程工期規劃。
+      <h3>版本資訊</h3>
+      Version 1.0 · 2026年製作
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-method">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">📐 工期估算方法說明</div>
+      <button class="modal-close" onclick="closeModal('method')">✕</button>
+    </div>
+    <div class="modal-body">
+      <h3>各工項計算基準</h3>
+      本計算機依以下標準估算：開工整備階段固定90天；連續壁每單元2天，加計導溝鋪面20天；開挖支撐每層35天，最終開挖面PC另計35天；筏基40天，地下各層依樓層特性計算；地上層依標準工班效率估算；外牆裝修每層20天；使用執照及送水送電各90天。
+      <h3>注意事項</h3>
+      工期估算結果為一般正常施工條件下之參考值，實際工期可能因天候、材料供應、勞工調度、主管機關審查速度等因素而有所差異。
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-disclaimer">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">⚠️ 免責聲明</div>
+      <button class="modal-close" onclick="closeModal('disclaimer')">✕</button>
+    </div>
+    <div class="modal-body">
+      <h3>僅供參考</h3>
+      本計算機所產生之工期估算結果，僅供初步規劃參考之用，不構成任何正式之工程合約承諾、工程保證或專業諮詢意見。
+      <h3>責任限制</h3>
+      使用者應自行評估並承擔所有決策風險。本工具製作者對於因參考本計算結果所產生之任何損失、損害或法律責任，不負任何賠償責任。
+      <h3>專業建議</h3>
+      重要工程決策請洽詢合格之營建工程師或專業顧問。
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-privacy">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">🔒 隱私權政策</div>
+      <button class="modal-close" onclick="closeModal('privacy')">✕</button>
+    </div>
+    <div class="modal-body">
+      <h3>資料蒐集</h3>
+      本工具不蒐集、不儲存、不傳輸任何使用者輸入之個人資料或建案資訊。所有計算均在您的裝置本機（瀏覽器）端執行。
+      <h3>Cookie</h3>
+      本工具不使用 Cookie 或任何追蹤技術。
+      <h3>第三方服務</h3>
+      本頁面使用 Google Fonts 載入字型，字型請求可能受 Google 隱私政策規範。
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-terms">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">📄 服務條款</div>
+      <button class="modal-close" onclick="closeModal('terms')">✕</button>
+    </div>
+    <div class="modal-body">
+      <h3>使用授權</h3>
+      本工具供個人及企業內部規劃使用。未經授權不得重製、修改或以商業目的再發布本工具之程式碼或設計。
+      <h3>服務變更</h3>
+      製作者保留隨時修改、暫停或終止本工具服務之權利，恕不另行通知。
+      <h3>適用法律</h3>
+      本服務條款依中華民國法律解釋及適用。
+    </div>
+  </div>
+</div>
+
+<script>
+function openModal(id) {
+  document.getElementById('modal-' + id).classList.add('active');
+}
+function closeModal(id) {
+  document.getElementById('modal-' + id).classList.remove('active');
+}
+document.querySelectorAll('.modal-overlay').forEach(el => {
+  el.addEventListener('click', function(e) {
+    if (e.target === el) el.classList.remove('active');
+  });
+});
+</script>
+
+<!-- Footer -->
+<footer>
+  <div class="footer-grid">
+    <div>
+      <div class="footer-col-title">法律資訊</div>
+      <div class="footer-links">
+        <a class="footer-link" onclick="openModal('about')">關於本工具</a>
+        <a class="footer-link" onclick="openModal('privacy')">隱私權政策</a>
+        <a class="footer-link" onclick="openModal('terms')">服務條款</a>
+        <a class="footer-link" onclick="openModal('disclaimer')">免責聲明</a>
+      </div>
+    </div>
+    <div>
+      <div class="footer-col-title">工具說明</div>
+      <div class="footer-links">
+        <a class="footer-link" onclick="openModal('howto')">使用方式</a>
+        <a class="footer-link" onclick="openModal('formula')">工期計算邏輯</a>
+        <a class="footer-link" onclick="openModal('contact')">聯絡我們</a>
+      </div>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <div class="footer-copy">© 2026 建案工期計算機．版權所有</div>
+    <div class="footer-social">
+      <a class="social-btn" href="https://www.instagram.com/yen_hulan2?igsh=MW1rMmtvYzAyNDZq" target="_blank" title="Instagram" aria-label="Instagram">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/>
+          <circle cx="12" cy="12" r="4"/>
+          <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/>
+        </svg>
+      </a>
+    </div>
+  </div>
+</footer>
+
+<!-- Modals -->
+<div class="modal-overlay" id="modal-about">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal('about')">✕</button>
+    <h3>關於本工具</h3>
+    <p>本建案工期計算機專為營建業工地主任及專案管理人員設計，提供從開工至完工各工項天數的快速估算。</p>
+    <p>工期計算依據業界常用之施工慣例與作業標準為基礎，適用於一般RC結構建築。特殊工法或特殊地質條件請自行調整評估。</p>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-privacy">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal('privacy')">✕</button>
+    <h3>隱私權政策</h3>
+    <p>本工具完全在您的瀏覽器本地端運算，所有輸入資料（包含樓層數、面積、開工日期等）均不會上傳至任何伺服器或第三方平台。</p>
+    <p>我們不收集、不儲存、不分享任何使用者個人資訊或建案資料。</p>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-terms">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal('terms')">✕</button>
+    <h3>服務條款</h3>
+    <p>使用本工具即表示您同意以下條款：本工具提供之工期估算僅供參考，不構成任何工程承諾或法律合約之依據。</p>
+    <p>使用者應自行依據現場實際狀況、工法、天候及其他因素進行調整，並由具備專業資格之人員進行最終判斷。</p>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-disclaimer">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal('disclaimer')">✕</button>
+    <h3>免責聲明</h3>
+    <p>本工具所產出之工期估算結果，僅基於輸入參數與預設公式計算，不代表實際施工工期之保證。</p>
+    <p>因採用本工具估算結果所造成之任何工期延誤、合約糾紛或財務損失，本工具開發者概不負責。正式工期規劃請洽專業營造廠或建築師事務所。</p>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-howto">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal('howto')">✕</button>
+    <h3>使用方式</h3>
+    <p>1. 於左方輸入欄位填入建案基本參數（樓層數、面積、連續壁單元數等）。</p>
+    <p>2. 勾選適用之特殊條件（地質改良、一樓挑高）。</p>
+    <p>3. 點擊「計算工期」按鈕，系統將自動產生各工項天數明細及甘特圖。</p>
+    <p>4. 可隨時修改參數後重新計算，結果即時更新。</p>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-formula">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal('formula')">✕</button>
+    <h3>工期計算邏輯</h3>
+    <p>・開工準備：固定 90 天</p>
+    <p>・連續壁：單元數 × 2天 + 導溝 20天（+地改 10天）</p>
+    <p>・開挖支撐：層數 × 35天 + 最終PC 35天</p>
+    <p>・地下結構：筏基 40天 + B2以下每層 35天 + B1 45天</p>
+    <p>・地上結構：1F 30/60天 + 2F以上每層 20天 + 屋突 20天</p>
+    <p>・外牆裝修：樓層數 × 20天</p>
+    <p>・景觀、使照、送水電：各 90天</p>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-contact">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal('contact')">✕</button>
+    <h3>聯絡我們</h3>
+    <p>如有工期計算邏輯調整需求、功能建議或問題回報，歡迎透過 Instagram 私訊聯繫。</p>
+    <p>
+      <a href="https://www.instagram.com/yen_hulan2?igsh=MW1rMmtvYzAyNDZq" target="_blank" style="color:var(--accent);text-decoration:none;">
+        📷 @yen_hulan2
+      </a>
+    </p>
+  </div>
+</div>
+
+<script>
+function openModal(id) {
+  document.getElementById('modal-' + id).classList.add('active');
+}
+function closeModal(id) {
+  document.getElementById('modal-' + id).classList.remove('active');
+}
+document.querySelectorAll('.modal-overlay').forEach(el => {
+  el.addEventListener('click', function(e) {
+    if (e.target === el) el.classList.remove('active');
+  });
+});
+</script>
+</body>
+</html>
